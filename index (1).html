@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ほんものマヌルはどれ？ | MANUL TAP!</title>
+<style>
+  :root{
+    --bg:#f3ead8; --card:#fffaf0; --ink:#4a3f30; --sage:#8fae8b;
+    --sage-dark:#5f8560; --sand:#d9c49a; --accent:#e8a13a; --danger:#d95f4b;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+    background:var(--bg); color:var(--ink); min-height:100vh;
+    display:flex; justify-content:center; padding:16px 12px 32px;
+    background-image:radial-gradient(circle at 15% 20%, #e7dcc0 0 6px, transparent 7px),
+                     radial-gradient(circle at 85% 70%, #e7dcc0 0 8px, transparent 9px),
+                     radial-gradient(circle at 70% 12%, #e7dcc0 0 4px, transparent 5px);
+  }
+  #app{width:100%; max-width:430px}
+  .screen{display:none}
+  .screen.active{display:block; animation:fadein .25s ease}
+  @keyframes fadein{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+
+  /* ---------- 共通 ---------- */
+  .logo{text-align:center; margin:18px 0 4px; font-size:13px; letter-spacing:.25em; color:#a08b62}
+  h1.title{text-align:center; font-size:30px; line-height:1.35; margin:6px 0 2px}
+  h1.title .big{font-size:40px; color:var(--sage-dark)}
+  .subtitle{text-align:center; font-size:14px; color:#8a7657; margin-bottom:14px}
+  .card{background:var(--card); border:3px solid var(--sand); border-radius:24px; padding:18px 16px; box-shadow:0 4px 0 rgba(160,139,98,.25)}
+  .btn{
+    display:block; width:100%; border:none; cursor:pointer; font-family:inherit;
+    background:var(--sage); color:#fff; font-size:22px; font-weight:bold;
+    padding:16px; border-radius:999px; box-shadow:0 5px 0 var(--sage-dark);
+    transition:transform .08s, box-shadow .08s; margin-top:16px;
+  }
+  .btn:active{transform:translateY(4px); box-shadow:0 1px 0 var(--sage-dark)}
+  .btn.sub{background:#e9dfc9; color:var(--ink); box-shadow:0 5px 0 #c9b586; font-size:17px}
+  .rules{font-size:14px; line-height:2; text-align:center; margin-top:12px}
+  .rules b{color:var(--sage-dark)}
+  .best{text-align:center; margin-top:12px; font-size:14px; color:#a08b62}
+  .hero{display:flex; justify-content:center; margin:6px 0 2px}
+  .foot{text-align:center; font-size:11px; letter-spacing:.2em; color:#bfa87e; margin-top:16px}
+
+  /* ---------- ゲーム画面 ---------- */
+  .hud{display:flex; justify-content:space-between; align-items:center; font-weight:bold; font-size:15px; margin:4px 2px 8px}
+  .hud .score{color:var(--sage-dark)}
+  .hud .combo{color:var(--accent); min-height:1em}
+  .timerwrap{background:#e5d9bd; border-radius:999px; height:16px; overflow:hidden; margin-bottom:12px}
+  #timerbar{height:100%; width:100%; background:var(--sage); border-radius:999px; transition:width .1s linear}
+  #timerbar.low{background:var(--danger)}
+  .target-label{text-align:center; font-size:14px; font-weight:bold; color:#8a7657; margin-bottom:6px}
+  .target-box{display:flex; justify-content:center; margin-bottom:12px; position:relative}
+  .target-box .frame{background:var(--card); border:3px dashed var(--accent); border-radius:24px; padding:8px 18px}
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .cand{
+    background:var(--card); border:3px solid var(--sand); border-radius:20px;
+    padding:8px 4px 4px; cursor:pointer; text-align:center;
+    transition:transform .1s, border-color .1s; box-shadow:0 3px 0 rgba(160,139,98,.25);
+    touch-action:manipulation; user-select:none;
+  }
+  .cand:active{transform:scale(.96)}
+  .cand.correct{border-color:var(--sage); background:#eef6ea; animation:pyoko .45s ease}
+  .cand.wrong{border-color:var(--danger); background:#fbeae6; animation:shake .3s ease}
+  .cand.reveal{border-color:var(--sage); box-shadow:0 0 0 4px rgba(143,174,139,.55)}
+  @keyframes pyoko{0%{transform:translateY(0)}35%{transform:translateY(-14px) scale(1.04)}70%{transform:translateY(2px)}100%{transform:none}}
+  @keyframes shake{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .penalty{
+    position:fixed; left:50%; top:38%; transform:translate(-50%,-50%);
+    font-size:44px; font-weight:bold; color:var(--danger); pointer-events:none;
+    opacity:0; z-index:10; text-shadow:0 2px 0 #fff;
+  }
+  .penalty.show{animation:pen .8s ease}
+  @keyframes pen{0%{opacity:0; transform:translate(-50%,-30%) scale(.7)}20%{opacity:1; transform:translate(-50%,-50%) scale(1.1)}70%{opacity:1}100%{opacity:0; transform:translate(-50%,-70%) scale(1)}}
+  .plus{
+    position:fixed; left:50%; top:30%; transform:translate(-50%,-50%);
+    font-size:34px; font-weight:bold; color:var(--sage-dark); pointer-events:none;
+    opacity:0; z-index:10; text-shadow:0 2px 0 #fff;
+  }
+  .plus.show{animation:pen .7s ease}
+
+  /* ---------- 結果画面 ---------- */
+  .result-score{text-align:center; font-size:56px; font-weight:bold; color:var(--sage-dark); line-height:1.1}
+  .result-score small{font-size:18px; color:#a08b62}
+  .newbest{text-align:center; color:var(--accent); font-weight:bold; font-size:18px; min-height:1.4em}
+  .stats{display:flex; justify-content:space-around; margin-top:14px; text-align:center; font-size:14px}
+  .stats .num{font-size:24px; font-weight:bold; display:block}
+  .rank{text-align:center; font-size:17px; margin-top:14px; line-height:1.7}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- タイトル画面 -->
+  <section id="scr-title" class="screen active">
+    <div class="logo">AONOHATE GAMES / MANUL</div>
+    <h1 class="title">ほんもの<span class="big">マヌル</span>はどれ？</h1>
+    <p class="subtitle">にせものマヌルにだまされるな！</p>
+    <div class="card">
+      <div class="hero" id="hero"></div>
+      <p class="rules">
+        お手本と<b>まったく同じ</b>マヌルネコは、6匹中<b>1匹</b>だけ。<br>
+        制限時間<b>30秒</b> ／ ミスで<b>−2秒</b><br>
+        耳の位置・おでこの縞・瞳のかたち… よく見てタップ！
+      </p>
+      <button class="btn" id="btn-play">▶ PLAY GAME</button>
+      <p class="best" id="best-title"></p>
+    </div>
+    <p class="foot">MANUL TAP!</p>
+  </section>
+
+  <!-- ゲーム画面 -->
+  <section id="scr-game" class="screen">
+    <div class="hud">
+      <span>TIME <span id="hud-time">30.0</span></span>
+      <span class="combo" id="hud-combo"></span>
+      <span class="score">SCORE <span id="hud-score">0</span></span>
+    </div>
+    <div class="timerwrap"><div id="timerbar"></div></div>
+    <p class="target-label">▼ この子とまったく同じ子を探して！ ▼</p>
+    <div class="target-box"><div class="frame" id="target"></div></div>
+    <div class="grid" id="grid"></div>
+    <p class="foot">LEVEL <span id="hud-level">1</span> ／ BEST <span id="hud-best">0</span></p>
+  </section>
+
+  <!-- 結果画面 -->
+  <section id="scr-result" class="screen">
+    <div class="logo">RESULT</div>
+    <div class="card">
+      <div class="hero" id="result-hero"></div>
+      <p class="newbest" id="newbest"></p>
+      <p class="result-score"><span id="res-score">0</span><small> pt</small></p>
+      <div class="stats">
+        <div><span class="num" id="res-acc">0%</span>正答率</div>
+        <div><span class="num" id="res-miss">0</span>ミス</div>
+        <div><span class="num" id="res-best">0</span>最高記録</div>
+      </div>
+      <p class="rank" id="res-rank"></p>
+      <button class="btn" id="btn-retry">↻ RETRY</button>
+      <button class="btn sub" id="btn-home">タイトルへ</button>
+    </div>
+    <p class="foot">スクショして #ほんものマヌルはどれ で自慢しよう</p>
+  </section>
+
+</div>
+<div class="penalty" id="penalty">−2秒</div>
+<div class="plus" id="plus">+1</div>
+
+<script>
+"use strict";
+/* =========================================================
+   ほんものマヌルはどれ？ (MANUL TAP!)
+   お手本と完全一致のマヌルネコを1匹探す間違い探しゲーム
+   ・偽物は「必ず1か所だけ」違う
+   ・音なし設計（視覚アニメーションでフィードバック）
+   ========================================================= */
+
+const $ = id => document.getElementById(id);
+const rand = n => Math.floor(Math.random() * n);
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=rand(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+/* ---------- マヌルネコ描画 ----------
+   cfg の各項目が「違い」の単位。お手本と候補は同じ関数で描く。 */
+function manulSVG(cfg, size){
+  const fur      = cfg.fur;                       // 毛色
+  const earY     = cfg.earHigh ? 34 : 52;         // 耳の位置（マヌルは低い位置が本物）
+  const earInner = cfg.earInner;                  // 耳の内側の色
+  const eyeColor = cfg.eyeColor;                  // 目の色（本物は琥珀色）
+  const pupil    = cfg.pupilSlit                  // 瞳孔（本物は丸い！）
+    ? `<ellipse cx="0" cy="0" rx="3.2" ry="9" fill="#2e2620"/>`
+    : `<circle cx="0" cy="0" r="6.4" fill="#2e2620"/><circle cx="2" cy="-2.4" r="2" fill="#fff" opacity=".85"/>`;
+  let stripes = "";
+  for(let i=0;i<cfg.stripes;i++){                 // おでこの縞
+    const x = 100 + (i-(cfg.stripes-1)/2)*17;
+    stripes += `<rect x="${x-3.4}" y="26" width="6.8" height="17" rx="3.4" fill="#6d5b40" opacity=".75"/>`;
+  }
+  let spots = "";
+  if(cfg.foreheadSpots){                          // おでこの斑点
+    spots = `<circle cx="82" cy="52" r="3" fill="#6d5b40" opacity=".6"/>
+             <circle cx="118" cy="52" r="3" fill="#6d5b40" opacity=".6"/>
+             <circle cx="100" cy="58" r="2.4" fill="#6d5b40" opacity=".6"/>`;
+  }
+  const cheekSpotL = cfg.cheekSpots ? `<circle cx="46" cy="112" r="4" fill="#6d5b40" opacity=".55"/><circle cx="58" cy="122" r="3" fill="#6d5b40" opacity=".55"/>` : "";
+  const cheekSpotR = cfg.cheekSpots ? `<circle cx="154" cy="112" r="4" fill="#6d5b40" opacity=".55"/><circle cx="142" cy="122" r="3" fill="#6d5b40" opacity=".55"/>` : "";
+  const cheekFur = cfg.fluffyCheeks               // 頬毛（もふもふ）
+    ? `<path d="M28 96 q-10 22 6 34 M172 96 q10 22 -6 34" stroke="${fur}" stroke-width="13" fill="none" stroke-linecap="round"/>`
+    : "";
+  return `
+  <svg width="${size}" height="${size*0.86}" viewBox="0 0 200 172" aria-hidden="true">
+    <!-- 耳（頭の低い位置に付く小さな丸耳がマヌルの特徴） -->
+    <circle cx="34"  cy="${earY}" r="17" fill="${fur}"/>
+    <circle cx="166" cy="${earY}" r="17" fill="${fur}"/>
+    <circle cx="34"  cy="${earY}" r="8.5" fill="${earInner}"/>
+    <circle cx="166" cy="${earY}" r="8.5" fill="${earInner}"/>
+    <!-- 顔（丸くて平たい） -->
+    <ellipse cx="100" cy="94" rx="76" ry="66" fill="${fur}"/>
+    ${cheekFur}
+    <ellipse cx="100" cy="112" rx="58" ry="44" fill="#d8c8ab" opacity=".55"/>
+    ${stripes}${spots}
+    <!-- 目 -->
+    <g transform="translate(70,92)"><circle r="12.5" fill="${eyeColor}"/><circle r="12.5" fill="none" stroke="#6d5b40" stroke-width="1.6" opacity=".5"/>${pupil}</g>
+    <g transform="translate(130,92)"><circle r="12.5" fill="${eyeColor}"/><circle r="12.5" fill="none" stroke="#6d5b40" stroke-width="1.6" opacity=".5"/>${pupil}</g>
+    ${cheekSpotL}${cheekSpotR}
+    <!-- 鼻と口（短いマズル） -->
+    <ellipse cx="100" cy="118" rx="7.5" ry="5.2" fill="${cfg.noseColor}"/>
+    <path d="M100 123 v5 M100 128 q-6 6 -13 2 M100 128 q6 6 13 2" stroke="#6d5b40" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <!-- ほっぺ -->
+    <ellipse cx="52" cy="116" rx="10" ry="6" fill="#e8a58c" opacity=".5"/>
+    <ellipse cx="148" cy="116" rx="10" ry="6" fill="#e8a58c" opacity=".5"/>
+  </svg>`;
+}
+
+/* お手本（本物）の基準設定 */
+function baseCfg(){
+  return {
+    fur:"#b3a284", earHigh:false, earInner:"#d9a08e",
+    eyeColor:"#d9912c", pupilSlit:false,
+    stripes:3, foreheadSpots:true,
+    cheekSpots:true, fluffyCheeks:true,
+    noseColor:"#a9604c"
+  };
+}
+
+/* 違いのカタログ：level は解禁レベル、apply は1か所だけ変える関数 */
+const DIFFS = [
+  { level:1, apply:c => c.pupilSlit = true },        // 瞳孔が縦長（ネコ違い！）
+  { level:1, apply:c => c.earHigh = true },          // 耳の位置が高い
+  { level:1, apply:c => c.eyeColor = "#5f8f5a" },    // 目の色が緑
+  { level:1, apply:c => c.noseColor = "#3a3230" },   // 鼻が黒い
+  { level:1, apply:c => c.cheekSpots = false },      // 頬の斑点がない
+  { level:2, apply:c => c.stripes = 4 },             // おでこの縞が多い
+  { level:2, apply:c => c.stripes = 2 },             // おでこの縞が少ない
+  { level:2, apply:c => c.foreheadSpots = false },   // おでこの斑点がない
+  { level:2, apply:c => c.fluffyCheeks = false },    // 頬毛が短い
+  { level:3, apply:c => c.earInner = "#b3a284" },    // 耳の内側の色が地毛色
+  { level:3, apply:c => c.eyeColor = "#c47b24" },    // 目の色が少し濃い
+  { level:4, apply:c => c.fur = "#a99a7d" },         // 毛色が少し濃い
+  { level:4, apply:c => c.noseColor = "#9c5540" },   // 鼻の色が少し濃い
+];
+
+/* ---------- ゲーム状態 ---------- */
+const TIME_START = 30, MISS_PENALTY = 2;
+let score, combo, bestCombo, miss, total, timeLeft, level, playing, lock, timerId, answerIdx;
+let best = +(localStorage.getItem("manul_best") || 0);
+
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  $(id).classList.add("active");
+}
+function refreshBestLabels(){
+  $("best-title").textContent = best > 0 ? `最高記録：${best} pt` : "";
+  $("hud-best").textContent = best;
+}
+
+function newRound(){
+  level = Math.min(4, 1 + Math.floor(score / 6));
+  $("hud-level").textContent = level;
+  const base = baseCfg();
+  const pool = shuffle(DIFFS.filter(d => d.level <= level).slice());
+  const fakes = [];
+  for(let i=0;i<5;i++){
+    const c = JSON.parse(JSON.stringify(base));
+    pool[i % pool.length].apply(c);
+    fakes.push(c);
+  }
+  const cands = shuffle([base, ...fakes]);
+  answerIdx = cands.indexOf(base);
+  $("target").innerHTML = manulSVG(base, 150);
+  const grid = $("grid");
+  grid.innerHTML = "";
+  cands.forEach((c, i) => {
+    const d = document.createElement("div");
+    d.className = "cand";
+    d.innerHTML = manulSVG(c, 118);
+    d.addEventListener("click", () => tap(i, d));
+    grid.appendChild(d);
+  });
+}
+
+function tap(i, el){
+  if(!playing || lock) return;
+  total++;
+  if(i === answerIdx){
+    combo++;
+    bestCombo = Math.max(bestCombo, combo);
+    const gain = combo >= 5 ? 2 : 1;               // 5コンボ以上で2点
+    score += gain;
+    $("hud-score").textContent = score;
+    $("hud-combo").textContent = combo >= 2 ? `${combo} コンボ!` : "";
+    el.classList.add("correct");
+    const p = $("plus");
+    p.textContent = `+${gain}`;
+    p.classList.remove("show"); void p.offsetWidth; p.classList.add("show");
+    lock = true;
+    setTimeout(() => { lock = false; if(playing) newRound(); }, 380);
+  } else {
+    miss++;
+    combo = 0;
+    $("hud-combo").textContent = "";
+    timeLeft = Math.max(0, timeLeft - MISS_PENALTY);
+    el.classList.add("wrong");
+    document.querySelectorAll(".cand")[answerIdx].classList.add("reveal"); // 正解を一瞬見せる
+    const p = $("penalty");
+    p.classList.remove("show"); void p.offsetWidth; p.classList.add("show");
+    lock = true;
+    setTimeout(() => { lock = false; if(playing) newRound(); }, 750);
+  }
+}
+
+function startGame(){
+  score = 0; combo = 0; bestCombo = 0; miss = 0; total = 0;
+  timeLeft = TIME_START; level = 1; playing = true; lock = false;
+  $("hud-score").textContent = "0";
+  $("hud-combo").textContent = "";
+  refreshBestLabels();
+  showScreen("scr-game");
+  newRound();
+  clearInterval(timerId);
+  timerId = setInterval(() => {
+    timeLeft = Math.max(0, timeLeft - 0.1);
+    $("hud-time").textContent = timeLeft.toFixed(1);
+    const bar = $("timerbar");
+    bar.style.width = (timeLeft / TIME_START * 100) + "%";
+    bar.classList.toggle("low", timeLeft <= 8);
+    if(timeLeft <= 0) endGame();
+  }, 100);
+}
+
+function endGame(){
+  playing = false;
+  clearInterval(timerId);
+  const isBest = score > best;
+  if(isBest){ best = score; localStorage.setItem("manul_best", best); }
+  $("res-score").textContent = score;
+  $("res-acc").textContent = total ? Math.round((total - miss) / total * 100) + "%" : "0%";
+  $("res-miss").textContent = miss;
+  $("res-best").textContent = best;
+  $("newbest").textContent = isBest && score > 0 ? "★ NEW BEST! ★" : "";
+  $("res-rank").innerHTML =
+    score >= 20 ? "マヌルマスター！<br>その目つき、もはやマヌル級。" :
+    score >= 12 ? "マヌル観察員 上級<br>違いを見抜く目が育ってきました。" :
+    score >= 6  ? "マヌル観察員 見習い<br>丸い瞳孔が本物の証しです。" :
+                  "マヌル初心者<br>まずは耳の低さと丸い瞳をチェック！";
+  $("result-hero").innerHTML = manulSVG(baseCfg(), 130);
+  showScreen("scr-result");
+  /* 結果画面の表示直後は入力ロック（誤タップ防止） */
+  lock = true;
+  $("btn-retry").disabled = true; $("btn-home").disabled = true;
+  setTimeout(() => { lock = false; $("btn-retry").disabled = false; $("btn-home").disabled = false; }, 600);
+}
+
+/* ---------- 初期化 ---------- */
+$("hero").innerHTML = manulSVG(baseCfg(), 170);
+refreshBestLabels();
+$("btn-play").addEventListener("click", startGame);
+$("btn-retry").addEventListener("click", () => { if(!lock) startGame(); });
+$("btn-home").addEventListener("click", () => { if(!lock){ refreshBestLabels(); showScreen("scr-title"); } });
+</script>
+</body>
+</html>
